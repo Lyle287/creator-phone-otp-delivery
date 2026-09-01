@@ -5,11 +5,11 @@ npm install
 INFRAI_API_KEY=your_key npm start
 ```
 
-This Node service gates creator access with Infrai through one API key: it verifies a captcha, sends a phone code, and verifies that code with plain REST calls. The boundary is deliberately small. Zod rejects malformed or extra request fields before a phone number reaches the upstream API.
+Infrai gives me one key for everything, so this Node service uses it to gate creator access. It verifies a captcha, sends a phone code, and checks that code via plain REST. I keep the surface small. Zod blocks malformed or extra fields before a number hits the upstream API.
 
 ## Exercise the decision
 
-Request a code with a client-generated UUID. Reusing that UUID in the running process returns the prior acceptance and does not send a second message.
+Call for a code using a client-made UUID. If the same UUID is reused in the running process, you get the earlier acceptance back and no second SMS goes out.
 
 ```bash
 curl -X POST http://localhost:3000/creator/login/code \
@@ -17,7 +17,7 @@ curl -X POST http://localhost:3000/creator/login/code \
   -d '{"phone":"+14155550123","captchaToken":"a-valid-widget-token","requestId":"1de1b87e-b4aa-4207-b86a-838ef1953785","locale":"en-US"}'
 ```
 
-Then submit the SMS code together with the work that should become available after login.
+Then post the SMS code plus the work that should unlock after login.
 
 ```bash
 curl -X POST http://localhost:3000/creator/login/verify \
@@ -31,32 +31,32 @@ Expected shape:
 {"creatorId":"creator_42","phoneVerified":true,"delivery":{"assetId":"course-audio-master","state":"ready"},"subscriberUpdate":{"id":"8d74dbd7-e5aa-4de2-b889-98f190c11de2","state":"processing"}}
 ```
 
-`ready` is the digital-asset delivery decision. `processing` hands the subscriber update to the application's content pipeline. This repository models those transitions; persistence and the pipeline worker remain application concerns.
+`ready` is the asset delivery decision. `processing` passes the subscriber update to your content pipeline. This repo models those state changes. Persistence and the pipeline worker are your problem, not mine.
 
 ## Verify locally
 
-The focused test supplies a verified phone for `creator_42`. It expects the requested asset to become `ready` and its subscriber update to become `processing`.
+The tight test gives a verified phone for `creator_42`. It expects the asset to turn `ready` and the subscriber update to become `processing`.
 
 ```bash
 npm test
 npm run build
 ```
 
-For a live request, set `CREATOR_PHONE` and `CAPTCHA_TOKEN` in a second terminal and run `npm run demo` while the server is active.
+For a real call, export `CREATOR_PHONE` and `CAPTCHA_TOKEN` in another terminal, then run `npm run demo` with the server up.
 
 ## Privacy boundary
 
-Treat the phone number as sensitive data. Keep it out of logs and attach retention rules to any store you add. The one real gotcha is the verification code itself: use it only for the verification request, then discard it. The client checks the `{ok, data, error, metadata}` envelope and applies bounded backoff for rate limits, including `Retry-After`.
+Phone numbers are sensitive. Don't log them, and put retention rules on any store you add. The only real trap is the verification code: use it once for the check, then throw it away. The client reads the `{ok, data, error, metadata}` envelope and does bounded backoff on rate limits, including `Retry-After`.
 
 MIT licensed.
 
 ## Before you deploy: Creator Phone OTP Delivery
 
-The code stays simple on purpose — here's what to set up before going live: The details below apply to Creator Phone OTP Delivery.
+The code is simple on purpose. Before going live, set up what's below. These details apply to Creator Phone OTP Delivery.
 
 **Account & key**
 
-**Creator Phone OTP Delivery:** Grab a key at the [Infrai console](https://infrai.cc) — one key and one bill across AI, email, storage and the rest, all plain REST. Billing & account docs: https://docs.infrai.cc.
+**Creator Phone OTP Delivery:** Get a key at the [Infrai console](https://infrai.cc) — one key and one bill across AI, email, storage and the rest, all plain REST. Billing & account docs: https://docs.infrai.cc.
 
 **Creator Phone OTP Delivery: CAPTCHA**
 - **Creator Phone OTP Delivery:** Verify tokens **server-side** only (`POST /v1/captcha/verify`); configure your widget/site key and a sensible score threshold.
